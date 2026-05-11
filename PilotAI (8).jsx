@@ -2540,6 +2540,550 @@ Conduct a focused debrief. Ask ONE probing follow-up question at a time. Push th
   );
 }
 
+// ─── AIRSPACE GUIDE DATA ─────────────────────────────────────────────────────
+
+const AIRSPACE_CLASSES = [
+  { id:"A", name:"Class A", color:"#2563EB", bg:"#EEF3FD",
+    altMin:"18,000 ft MSL", altMax:"FL600 (60,000 ft MSL)",
+    shape:"Uniform nationwide — no physical boundary on charts",
+    requirements:{ pilot:"IFR rated", aircraft:"Full IFR equipment + Mode C transponder",
+      clearance:"ATC IFR clearance required", communication:"Continuous two-way ATC contact",
+      visibility:"N/A — IFR only", clouds:"N/A — IFR only" },
+    speedLimit:"None (above 10,000 MSL)",
+    keyFacts:[
+      "Exists from 18,000 MSL to FL600 — IFR ONLY, no VFR permitted",
+      "All pilots must be on an active IFR flight plan",
+      "At FL180 (18,000 MSL), set altimeter to 29.92 inHg ('standard')",
+      "All traffic separated by ATC — positive control environment",
+      "Extends over the entire contiguous US, Alaska, and surrounding waters",
+    ],
+    color_on_chart:"Not depicted on VFR sectional charts. Shown on IFR en route charts as J/Q/T routes.",
+    mnemonic:"A = All IFR, All the time — Absolute ATC control" },
+
+  { id:"B", name:"Class B", color:"#7C3AED", bg:"#EDE9FE",
+    altMin:"Surface", altMax:"~10,000 ft MSL (ceiling varies per shelf)",
+    shape:"Inverted wedding cake — layered concentric rings of different altitudes",
+    requirements:{ pilot:"Student pilot needs specific endorsement; PPL+ no endorsement needed",
+      aircraft:"Two-way radio + altitude-encoding transponder (Mode C)",
+      clearance:"Explicit ATC clearance: 'cleared into the Bravo'",
+      communication:"Continuous two-way ATC contact while inside",
+      visibility:"3 SM", clouds:"Clear of clouds (unique to Class B)" },
+    speedLimit:"250 KIAS below 10,000 MSL; 200 KIAS within 4 nm & below 2,500 AGL of primary airport",
+    keyFacts:[
+      "Located at 37 busiest commercial airports (LAX, JFK, ATL, ORD, DFW, etc.)",
+      "Mode C transponder required within the 30 nm 'Mode C veil' around Class B",
+      "ADS-B Out required at/above 10,000 MSL AND within 30 nm of Class B primary",
+      "Student pilots need SPECIFIC endorsement naming each individual Class B airport",
+      "'Clear of clouds' is the ONLY class where you just need to see and avoid clouds",
+      "Floors/ceilings shown on chart as: ceiling/floor (e.g., 80/SFC means 8,000 MSL down to surface)",
+    ],
+    color_on_chart:"Solid blue lines. Floor and ceiling altitudes in hundreds of feet. Inner ring goes to surface.",
+    mnemonic:"B = Big, Busy, Blue — need Bravo clearance, Clear of clouds" },
+
+  { id:"C", name:"Class C", color:"#059669", bg:"#D1FAE5",
+    altMin:"Surface", altMax:"4,000 ft AGL",
+    shape:"Two concentric circles — 5 nm inner ring, 10 nm outer ring",
+    requirements:{ pilot:"No minimum rating required",
+      aircraft:"Two-way radio + Mode C transponder",
+      clearance:"No clearance — just establish two-way communication",
+      communication:"Two-way comms established (controller says your N-number back to you)",
+      visibility:"3 SM", clouds:"500 ft below · 1,000 ft above · 2,000 ft horizontal" },
+    speedLimit:"200 KIAS below 2,500 AGL within 4 nm of primary Class C airport",
+    keyFacts:[
+      "Located at busy regional airports with approach control (e.g., BNA, TUL, SAV)",
+      "Inner ring: 5 nm radius, surface to 4,000 AGL",
+      "Outer ring: 10 nm radius, 1,200 AGL to 4,000 AGL ('shelf')",
+      "Comms 'established' = controller reads back your call sign; 'standby' is NOT established",
+      "Radar service auto-terminates 1 nm outside outer ring",
+      "Mode C required within 10 nm of Class C primary — even outside the rings",
+    ],
+    color_on_chart:"Solid magenta circles. Altitude shown as ceiling MSL/floor MSL or SFC.",
+    mnemonic:"C = Charlie needs Comms (two-way) — Magenta rings" },
+
+  { id:"D", name:"Class D", color:"#B45309", bg:"#FEF3C7",
+    altMin:"Surface", altMax:"2,500 ft AGL (approx.)",
+    shape:"Roughly circular ~4 nm radius around towered airport",
+    requirements:{ pilot:"No minimum rating required",
+      aircraft:"Two-way radio only — no transponder required",
+      clearance:"No clearance needed",
+      communication:"Two-way comms established before entry (tower must acknowledge your N-number)",
+      visibility:"3 SM", clouds:"500 ft below · 1,000 ft above · 2,000 ft horizontal" },
+    speedLimit:"200 KIAS below 2,500 AGL within 4 nm",
+    keyFacts:[
+      "Exists ONLY while tower is operating — check ATIS or NOTAMs for part-time towers",
+      "When tower closes, airspace reverts to Class E or G (check A/FD for what it becomes)",
+      "ATIS should be obtained BEFORE calling the tower",
+      "No Mode C or transponder requirement — radio is the only mandatory equipment",
+      "Ceiling shown in MSL in brackets: [27] = 2,700 MSL ceiling",
+      "Controlled airport = BLUE on chart; Uncontrolled = MAGENTA",
+    ],
+    color_on_chart:"Dashed blue circle. MSL ceiling altitude shown in brackets at top.",
+    mnemonic:"D = Delta needs Dialogue — dashed blue, radio only" },
+
+  { id:"E", name:"Class E", color:"#BE185D", bg:"#FCE7F3",
+    altMin:"700 AGL / 1,200 AGL / surface (depends on location)",
+    altMax:"17,999 MSL (base of Class A)",
+    shape:"Everything that isn't A, B, C, D, or G — fills in the gaps",
+    requirements:{ pilot:"No minimum rating",
+      aircraft:"IFR equipment required only if flying IFR; nothing extra for VFR",
+      clearance:"None",
+      communication:"None required",
+      visibility:"3 SM (below 10,000 MSL) · 5 SM (at/above 10,000 MSL)",
+      clouds:"Below 10k: 500/1,000/2,000 · At/above 10k: 1,000/1,000/1 SM" },
+    speedLimit:"250 KIAS below 10,000 MSL",
+    keyFacts:[
+      "The most common airspace in the US — 'controlled' but no clearance or comms required",
+      "Class E surface area: dashed magenta circle — Class E starts at the surface",
+      "700 AGL floor: magenta vignette (fading shading) — transition area near airports for IFR approaches",
+      "1,200 AGL floor: no marking — the default in most rural US airspace",
+      "Above 10,000 MSL, VFR visibility jumps to 5 SM and cloud clearance increases",
+      "Victor airways (V-routes) are Class E from 1,200 AGL to 17,999 MSL",
+    ],
+    color_on_chart:"Dashed magenta = surface E. Magenta vignette = 700 AGL. No marking = 1,200 AGL. Blue vignette = 1,200 AGL in some areas.",
+    mnemonic:"E = Everywhere else — Easy entry, no clearance or comms needed" },
+
+  { id:"G", name:"Class G", color:"#374151", bg:"#F3F4F6",
+    altMin:"Surface", altMax:"Base of Class E (700 or 1,200 AGL typically)",
+    shape:"Uncontrolled airspace beneath Class E floor",
+    requirements:{ pilot:"No minimum rating",
+      aircraft:"Nothing required — no radio, no transponder",
+      clearance:"None",
+      communication:"None (but CTAF/UNICOM recommended at airports)",
+      visibility:"Day below 1,200 AGL: 1 SM clear of clouds · Night: 3 SM + 500/1,000/2,000",
+      clouds:"Day <1,200 AGL: clear of clouds · Day >1,200 AGL: 1,000/1,000/2,000" },
+    speedLimit:"250 KIAS below 10,000 MSL",
+    keyFacts:[
+      "Completely uncontrolled — no ATC services available",
+      "Usually only a thin layer: surface to 700 or 1,200 AGL",
+      "In remote areas (Alaska, parts of west) can extend up to 14,500 MSL",
+      "Daytime below 1,200 AGL: 1 SM and clear of clouds — legal minimum VFR",
+      "Night requirements are significantly more restrictive",
+      "Most testing: day vs. night requirements and the 'clear of clouds' rule",
+    ],
+    color_on_chart:"Not marked — white/unshaded areas on sectionals between other airspace classes.",
+    mnemonic:"G = Go (mostly) — uncontrolled Golf, lightest requirements" },
+];
+
+const SPECIAL_USE_AIRSPACE = [
+  { id:"prohibited", name:"Prohibited Areas", code:"P-XXX", color:"#DC2626", bg:"#FEE2E2", icon:"🚫",
+    description:"Flight of aircraft is prohibited. Established for national security or other reasons associated with national welfare. There are NO exceptions for civil aircraft.",
+    examples:"P-56A/B (Washington DC), P-49 (Camp David), P-40 (The White House)",
+    chartColor:"Blue hatch marks with solid blue border, labeled P-XXX",
+    entry:"Absolutely NO entry permitted — military intercept possible",
+    timing:"Continuous unless NOTAM states otherwise",
+    keyFacts:[
+      "Permanent prohibition — zero exceptions for civil aircraft",
+      "Violating P-56 (DC) could result in military jets scrambling",
+      "P-56 is a very common FAA written exam topic",
+      "Even ATC cannot clear you into Prohibited airspace",
+    ] },
+
+  { id:"restricted", name:"Restricted Areas", code:"R-XXXX", color:"#B45309", bg:"#FEF3C7", icon:"⚠️",
+    description:"Contains unusual, often invisible hazards (artillery, missiles, aerial gunnery). Flight is not prohibited but requires authorization. May be 'hot' (active) or 'cold' (inactive).",
+    examples:"R-2508 (Edwards AFB CA), R-6001 (Camp Lejeune NC), R-4009 (Fort Bragg NC)",
+    chartColor:"Blue hatch with solid blue border, labeled R-XXXX with altitudes",
+    entry:"Requires ATC clearance OR airspace must be inactive ('cold')",
+    timing:"Listed in Chart Supplement (A/FD) — may be part or full time",
+    keyFacts:[
+      "When inactive (cold), may fly through without special clearance",
+      "Check Chart Supplement for published hours, or ask ATC/FSS for real-time status",
+      "ATC can clear you through inactive restricted areas",
+      "Active = potentially live fire, guided missiles, or other hazards",
+      "Key exam point: you CAN fly through when it's not active",
+    ] },
+
+  { id:"warning", name:"Warning Areas", code:"W-XXXX", color:"#D97706", bg:"#FEF3C7", icon:"⚡",
+    description:"Airspace from 3 nm outward from US coastline over international waters. Contains the same hazards as Restricted Areas but cannot be legally restricted over international waters.",
+    examples:"W-497 (off Florida Atlantic coast), W-50 (Atlantic coast training)",
+    chartColor:"Hatched boundary similar to Restricted but labeled W-XXXX",
+    entry:"Not prohibited — advisory only, but extreme hazard when active",
+    timing:"Variable — check NOTAMs and contact FSS",
+    keyFacts:[
+      "Located over international waters (3+ nm offshore) — US cannot legally restrict foreign aircraft here",
+      "Advisory only: civil aircraft are NOT prohibited from entry",
+      "Treat like restricted when active — live military training likely",
+      "File flight plan and notify FSS before transiting Warning Areas",
+      "Key distinction from Restricted: no legal prohibition, but same physical hazards",
+    ] },
+
+  { id:"moa", name:"Military Operations Areas", code:"[Name] MOA", color:"#7C3AED", bg:"#EDE9FE", icon:"🪖",
+    description:"Separates military training activities (aerobatics, air combat tactics, formation flight) from IFR traffic. VFR flight is not prohibited but is not recommended when active.",
+    examples:"Sunshine MOA (FL), Bravo MOA (various), Pine Knot MOA (KY)",
+    chartColor:"Magenta boundary lines with MOA name labeled inside",
+    entry:"VFR can enter but extreme caution — high-speed military aircraft possible",
+    timing:"Hours listed in Chart Supplement — contact ATC or FSS for 'hot'/'cold' status",
+    keyFacts:[
+      "VFR not prohibited but extremely hazardous when active (jets at 500+ kts, aerobatics)",
+      "Military may perform simulated combat, formation, or aerobatics without notice",
+      "Call Center (ATC) or 1800wxbrief.com for real-time 'hot' or 'cold' status",
+      "IFR flights are separated from active MOAs by ATC",
+      "When inactive, treat as normal Class E airspace — no special requirements",
+    ] },
+
+  { id:"alert", name:"Alert Areas", code:"A-XXXX", color:"#0891B2", bg:"#CFFAFE", icon:"🔔",
+    description:"Indicates high volume of pilot training or unusual aerial activity. Notifies pilots to be especially alert. Both participating and transiting pilots share equal responsibility for collision avoidance.",
+    examples:"A-630C (Pensacola NAS FL), common near civilian flight training airports",
+    chartColor:"Magenta boundary lines, labeled A-XXXX",
+    entry:"No restrictions — VFR and IFR may transit freely",
+    timing:"Continuous or as published in Chart Supplement",
+    keyFacts:[
+      "NOT restricted — just a heads-up about high traffic density",
+      "Common near military bases with heavy student pilot activity",
+      "Maintain extra vigilance and scan aggressively for traffic",
+      "No special equipment or clearance needed to enter",
+      "Key difference from MOA: no military combat training — just high traffic volume",
+    ] },
+
+  { id:"cfa", name:"Controlled Firing Areas", code:"CFA", color:"#374151", bg:"#F3F4F6", icon:"🎯",
+    description:"Military firing activities that would be hazardous, but are immediately suspended when spotter aircraft, radar, or ground observers detect non-participating aircraft approaching the area.",
+    examples:"Not published with specific codes — found on military ranges",
+    chartColor:"NOT charted on VFR sectionals — the only SUA not depicted",
+    entry:"No restriction — CFA activities automatically stop for you",
+    timing:"Variable — military controlled",
+    keyFacts:[
+      "The ONLY special use airspace NOT charted on sectionals",
+      "Activities are suspended whenever non-participating aircraft are detected",
+      "No pilot action required — the military adjusts for you",
+      "Key exam fact: CFAs are the only SUA not depicted on charts",
+    ] },
+
+  { id:"tfr", name:"Temporary Flight Restrictions", code:"TFR (NOTAM)", color:"#DC2626", bg:"#FEE2E2", icon:"🚨",
+    description:"Temporary restrictions issued via NOTAM for special events, disaster areas, VIP/presidential movement, airshows, or national security. MUST check NOTAMs before every single flight.",
+    examples:"Presidential movement, wildfire disaster areas, major sporting events, airshows",
+    chartColor:"Shown on EFBs (ForeFlight, Garmin Pilot) but MUST be verified via NOTAM",
+    entry:"Prohibited unless specific ATC clearance is obtained",
+    timing:"Temporary — check NOTAM for exact effective times and altitudes",
+    keyFacts:[
+      "TFR violations are the #1 cause of certificate enforcement actions",
+      "Always check NOTAMs: 1800wxbrief.com, FAA NOTAM Search, or your EFB before EVERY flight",
+      "Presidential TFR: 10 nm inner ring (prohibited) + 30 nm outer ring (Mode C + 2-way radio required)",
+      "Stadium TFR: active 3 hrs before/1 hr after events with 30,000+ attendees at major league sports",
+      "Disaster area TFRs typically 3-5 nm radius at low altitudes — change frequently",
+      "Violating an active TFR can mean military intercept, immediate certificate suspension, and civil penalties",
+    ] },
+
+  { id:"nsa", name:"National Security Areas", code:"NSA", color:"#1A2B4A", bg:"#E8ECF3", icon:"🛡️",
+    description:"Established where there is a requirement for increased security of ground facilities. Pilots are REQUESTED (not required) to voluntarily avoid these areas. NOTAM may make them temporary prohibited areas.",
+    examples:"Areas around sensitive government facilities, power plants, dams",
+    chartColor:"Magenta boundary with NSA label",
+    entry:"Pilots requested to avoid voluntarily; temporary prohibition via NOTAM possible",
+    timing:"Continuous unless NOTAM changes status",
+    keyFacts:[
+      "Unlike Prohibited areas, entry is not legally prohibited (unless NOTAM activates prohibition)",
+      "Voluntary avoidance requested — non-compliance may result in interception or ATC alert",
+      "NOTAM can upgrade NSA to Prohibited/TFR temporarily",
+      "Least restrictive SUA — but still wise to stay out",
+    ] },
+];
+
+const CHART_READING = {
+  airspaceColors:[
+    { symbol:"Solid blue lines",             meaning:"Class B airspace boundary",        detail:"Stepped rings showing the floor and ceiling of each shelf. Altitudes shown as ceiling/floor in hundreds of feet." },
+    { symbol:"Solid magenta lines",           meaning:"Class C airspace boundary",        detail:"Two rings: 5 nm inner (surface to 4,000 AGL) and 10 nm outer shelf (1,200 to 4,000 AGL)." },
+    { symbol:"Dashed blue circle",            meaning:"Class D airspace",                 detail:"Circular boundary with MSL ceiling in brackets, e.g. [27] = 2,700 ft MSL ceiling." },
+    { symbol:"Dashed magenta circle",         meaning:"Class E surface area",             detail:"Class E starts at the surface — like a Class D but no operating tower (or part-time)." },
+    { symbol:"Magenta vignette / shading",    meaning:"Class E starts at 700 ft AGL",     detail:"Fuzzy gradient magenta edge — transition area surrounding airports for IFR approaches." },
+    { symbol:"No marking (white area)",       meaning:"Class G or Class E at 1,200 AGL",  detail:"Default unshaded areas: Class G surface up to Class E, which begins at 1,200 AGL in most rural areas." },
+    { symbol:"Blue/magenta hatch + label",    meaning:"Prohibited / Restricted / Warning", detail:"Hatched fill with solid or partial border. Letter-number code (P-56, R-2508, W-497) identifies the area." },
+    { symbol:"Magenta outline, named label",  meaning:"MOA or Alert Area boundary",       detail:"No fill — just the boundary line with the area name (e.g., 'Sunshine MOA', 'A-630C')." },
+  ],
+  airportSymbols:[
+    { symbol:"Magenta filled circle",    meaning:"Uncontrolled airport, paved runway",  detail:"Class E or G airspace. No operating control tower." },
+    { symbol:"Blue filled circle",       meaning:"Controlled airport with tower",        detail:"Class B, C, or D. Blue = ATC tower in operation." },
+    { symbol:"Open tick at 12 o'clock",  meaning:"Runway lighting available",            detail:"Airport has lighting (REILS, PAPI, or runway lights). Darkness operations possible." },
+    { symbol:"Asterisk (*) near name",   meaning:"Part-time services",                   detail:"Tower, ATIS, or fuel may be part-time only. See Chart Supplement for hours." },
+    { symbol:"'R' in circle",            meaning:"Instrument approaches available",      detail:"Depicted instrument approach procedures published for this airport." },
+    { symbol:"Altitude in MST/brackets", meaning:"Traffic Pattern Altitude (TPA)",       detail:"Published TPA shown near airport. Default is 1,000 AGL if not charted." },
+  ],
+  vfrMins:[
+    { cls:"Class B",                    vis:"3 SM",  clouds:"Clear of clouds",               note:"Only class requiring clearance; 'clear of clouds' = unique rule" },
+    { cls:"Class C & D",                vis:"3 SM",  clouds:"500↓ · 1,000↑ · 2,000 horiz",  note:"Same as Class E below 10k — just needs established comms" },
+    { cls:"Class E < 10,000 MSL",       vis:"3 SM",  clouds:"500↓ · 1,000↑ · 2,000 horiz",  note:"Most common day-VFR airspace in the US" },
+    { cls:"Class E ≥ 10,000 MSL",       vis:"5 SM",  clouds:"1,000↓ · 1,000↑ · 1 SM horiz", note:"Higher altitude = more visibility and cloud separation required" },
+    { cls:"Class G · Day < 1,200 AGL",  vis:"1 SM",  clouds:"Clear of clouds",               note:"Legal minimum VFR — daylight only" },
+    { cls:"Class G · Night < 1,200 AGL",vis:"3 SM",  clouds:"500↓ · 1,000↑ · 2,000 horiz",  note:"Night G matches daytime Class E/C/D requirements" },
+    { cls:"Class G · 1,200–10,000 AGL", vis:"1 SM day / 3 SM night", clouds:"1,000↓ · 1,000↑ · 2,000 horiz", note:"Above 1,200 AGL, cloud clearance applies even in day G" },
+  ],
+  airportIdentifiers:[
+    { example:"LAX / KLAX",  region:"USA (large)",  detail:"3-letter FAA ID. ICAO adds 'K' prefix (K + 3-letter = KLAX). Flight plans use ICAO." },
+    { example:"1J4 / 3B1",   region:"USA (small)",  detail:"Alphanumeric IDs for private/small fields — no 'K' ICAO equivalent in most cases." },
+    { example:"CYYC",        region:"Canada",        detail:"Starts with 'C'. CYYC = Calgary. Canadian airports use 4-letter ICAO only." },
+    { example:"EGLL",        region:"UK / Europe",   detail:"E = Europe. EG = United Kingdom. EGLL = London Heathrow." },
+    { example:"YSSY",        region:"Australia",     detail:"Y = Australia/Pacific. YSSY = Sydney Kingsford Smith." },
+    { example:"ZBAA",        region:"China / Asia",  detail:"Z = China. B = Beijing region. ZBAA = Beijing Capital." },
+  ],
+};
+
+// ── Airspace Guide Tab ────────────────────────────────────────────────────────
+function AirspaceGuideTab({ onAsk }) {
+  const [section, setSection] = useState("classes");
+  const [expanded, setExpanded] = useState(null);
+  const toggle = id => setExpanded(expanded === id ? null : id);
+
+  return (
+    <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+      {/* Sub-nav header */}
+      <div style={{padding:"12px 16px 0",background:C.white,borderBottom:`1px solid ${C.border}`,flexShrink:0}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+          <div>
+            <h2 style={{fontSize:18,fontWeight:700,color:C.navy,marginBottom:1}}>Airspace Guide</h2>
+            <p style={{fontSize:11,color:C.textMuted}}>Classes · Special Use · Chart Reading</p>
+          </div>
+        </div>
+        <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:12}}>
+          {[{id:"classes",label:"Classes",icon:"🏔️"},{id:"sua",label:"Special Use",icon:"⚠️"},{id:"chart",label:"Chart Reading",icon:"🗺️"}].map(s=>(
+            <button key={s.id} onClick={()=>{setSection(s.id);setExpanded(null);}}
+              style={{flexShrink:0,padding:"7px 14px",borderRadius:20,background:section===s.id?C.navy:C.bg,border:`1px solid ${section===s.id?C.navy:C.border}`,color:section===s.id?C.white:C.textMuted,fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",gap:5,transition:"all .18s"}}>
+              {s.icon} {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Scrollable content */}
+      <div style={{flex:1,overflowY:"auto",padding:"16px"}}>
+
+        {/* ── CLASSES ── */}
+        {section==="classes" && (
+          <div style={{maxWidth:640,margin:"0 auto"}}>
+            <div style={{background:C.blueLight,border:`1px solid rgba(37,99,235,.15)`,borderRadius:12,padding:"12px 14px",marginBottom:16,display:"flex",gap:10}}>
+              <span style={{fontSize:18,flexShrink:0}}>💡</span>
+              <div>
+                <div style={{fontSize:12,fontWeight:700,color:C.blue,marginBottom:2}}>Sectional Color Code</div>
+                <p style={{fontSize:11,color:C.textMid,lineHeight:1.7}}>
+                  <strong>Solid blue</strong> = Class B · <strong>Solid magenta</strong> = Class C · <strong>Dashed blue</strong> = Class D · <strong>Dashed magenta</strong> = Class E surface · <strong>Magenta vignette</strong> = Class E at 700 AGL · <strong>No marking</strong> = Class G / Class E at 1,200 AGL
+                </p>
+              </div>
+            </div>
+            {AIRSPACE_CLASSES.map((cls,i)=>(
+              <div key={cls.id} style={{background:C.white,border:`1.5px solid ${expanded===cls.id?cls.color:C.border}`,borderRadius:14,marginBottom:10,overflow:"hidden",transition:"border-color .2s",animation:`fadeUp ${.1+i*.06}s ease-out`}}>
+                <button onClick={()=>toggle(cls.id)}
+                  style={{width:"100%",padding:"14px 16px",background:"transparent",border:"none",cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left"}}>
+                  <div style={{width:46,height:46,borderRadius:12,background:cls.bg,border:`2px solid ${cls.color}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                    <span style={{fontSize:20,fontWeight:900,color:cls.color,fontFamily:"'JetBrains Mono',monospace"}}>{cls.id}</span>
+                  </div>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:14,fontWeight:700,color:C.navy}}>{cls.name}</div>
+                    <div style={{fontSize:11,color:C.textMuted}}>{cls.altMin} → {cls.altMax}</div>
+                  </div>
+                  <div style={{fontSize:11,color:cls.color,fontWeight:600,background:cls.bg,padding:"4px 10px",borderRadius:20,border:`1px solid ${cls.color}40`,flexShrink:0}}>
+                    {expanded===cls.id?"▲ Close":"▼ Details"}
+                  </div>
+                </button>
+                {expanded===cls.id&&(
+                  <div style={{borderTop:`1px solid ${cls.color}30`,padding:"16px",background:`${cls.bg}50`,animation:"fadeUp .2s ease-out"}}>
+                    {/* Mnemonic pill */}
+                    <div style={{background:cls.color,color:"#fff",borderRadius:10,padding:"9px 14px",marginBottom:14,fontSize:12,fontWeight:700,letterSpacing:.1}}>
+                      🧠 {cls.mnemonic}
+                    </div>
+                    {/* Requirements grid */}
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:14}}>
+                      {[
+                        {label:"Pilot Req.",       value:cls.requirements.pilot},
+                        {label:"Clearance",         value:cls.requirements.clearance},
+                        {label:"Communication",     value:cls.requirements.communication},
+                        {label:"Aircraft Equipment",value:cls.requirements.aircraft},
+                        {label:"Visibility (VFR)",  value:cls.requirements.visibility},
+                        {label:"Cloud Clearance",   value:cls.requirements.clouds},
+                      ].map(row=>(
+                        <div key={row.label} style={{background:C.white,borderRadius:10,padding:"10px 12px",border:`1px solid ${C.border}`}}>
+                          <div style={{fontSize:9,fontWeight:700,color:C.textLight,textTransform:"uppercase",letterSpacing:.5,marginBottom:3}}>{row.label}</div>
+                          <div style={{fontSize:11,fontWeight:600,color:C.text,lineHeight:1.5}}>{row.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                    {/* Speed limit */}
+                    {cls.speedLimit&&(
+                      <div style={{background:C.amberLight,border:`1px solid ${C.amber}40`,borderRadius:10,padding:"9px 12px",marginBottom:12,fontSize:11,color:C.gold,fontWeight:600}}>
+                        ⚡ Speed Limit: {cls.speedLimit}
+                      </div>
+                    )}
+                    {/* Key facts */}
+                    <div style={{marginBottom:12}}>
+                      <div style={{fontSize:11,fontWeight:700,color:C.navy,marginBottom:8,textTransform:"uppercase",letterSpacing:.5}}>Key Facts</div>
+                      {cls.keyFacts.map((fact,j)=>(
+                        <div key={j} style={{display:"flex",gap:8,marginBottom:6,alignItems:"flex-start"}}>
+                          <span style={{color:cls.color,fontSize:14,flexShrink:0,marginTop:1}}>▸</span>
+                          <span style={{fontSize:11,color:C.textMid,lineHeight:1.65}}>{fact}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {/* On the chart */}
+                    <div style={{background:C.white,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 12px",marginBottom:12}}>
+                      <div style={{fontSize:9,fontWeight:700,color:C.textLight,textTransform:"uppercase",letterSpacing:.5,marginBottom:4}}>On the Sectional Chart</div>
+                      <div style={{fontSize:11,color:C.textMid,lineHeight:1.6}}>🗺️ {cls.color_on_chart}</div>
+                    </div>
+                    {/* Ask AI */}
+                    <button onClick={()=>onAsk&&onAsk(`Explain Class ${cls.id} airspace in depth — entry requirements, equipment, VFR minimums, common mistakes, and the most-tested exam questions. Give me a memory trick.`)}
+                      style={{width:"100%",padding:"10px",background:cls.color,color:"#fff",borderRadius:10,fontSize:12,fontWeight:600,border:"none",cursor:"pointer",transition:"opacity .18s"}}
+                      onMouseEnter={e=>e.currentTarget.style.opacity=".88"} onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+                      💬 Ask AI — Drill Class {cls.id} →
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ── SPECIAL USE AIRSPACE ── */}
+        {section==="sua"&&(
+          <div style={{maxWidth:640,margin:"0 auto"}}>
+            <div style={{background:C.redLight,border:`1px solid rgba(220,38,38,.2)`,borderRadius:12,padding:"12px 14px",marginBottom:16,display:"flex",gap:10}}>
+              <span style={{fontSize:18,flexShrink:0}}>🚨</span>
+              <div>
+                <div style={{fontSize:12,fontWeight:700,color:C.red,marginBottom:2}}>TFR Violations = #1 Enforcement Action</div>
+                <p style={{fontSize:11,color:C.textMid,lineHeight:1.7}}>
+                  Always check <strong>1800wxbrief.com</strong>, FAA NOTAM Search, or your EFB (ForeFlight, Garmin Pilot) for active TFRs before <em>every</em> flight — no exceptions.
+                </p>
+              </div>
+            </div>
+            {SPECIAL_USE_AIRSPACE.map((sua,i)=>(
+              <div key={sua.id} style={{background:C.white,border:`1.5px solid ${expanded===sua.id?sua.color:C.border}`,borderRadius:14,marginBottom:10,overflow:"hidden",transition:"border-color .2s",animation:`fadeUp ${.1+i*.06}s ease-out`}}>
+                <button onClick={()=>toggle(sua.id)}
+                  style={{width:"100%",padding:"14px 16px",background:"transparent",border:"none",cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left"}}>
+                  <div style={{width:46,height:46,borderRadius:12,background:sua.bg,border:`2px solid ${sua.color}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,flexShrink:0}}>
+                    {sua.icon}
+                  </div>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:14,fontWeight:700,color:C.navy}}>{sua.name}</div>
+                    <div style={{fontSize:11,color:C.textMuted,fontFamily:"'JetBrains Mono',monospace"}}>{sua.code}</div>
+                  </div>
+                  <span style={{fontSize:16,color:sua.color}}>{expanded===sua.id?"▲":"▼"}</span>
+                </button>
+                {expanded===sua.id&&(
+                  <div style={{borderTop:`1px solid ${sua.color}30`,padding:"16px",background:`${sua.bg}40`,animation:"fadeUp .2s ease-out"}}>
+                    <p style={{fontSize:12,color:C.textMid,lineHeight:1.7,marginBottom:14}}>{sua.description}</p>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:14}}>
+                      {[{label:"Entry Rule",value:sua.entry},{label:"Active Timing",value:sua.timing},{label:"Chart Symbol",value:sua.chartColor},{label:"Examples",value:sua.examples}].map(row=>(
+                        <div key={row.label} style={{background:C.white,borderRadius:10,padding:"10px 12px",border:`1px solid ${C.border}`}}>
+                          <div style={{fontSize:9,fontWeight:700,color:C.textLight,textTransform:"uppercase",letterSpacing:.5,marginBottom:3}}>{row.label}</div>
+                          <div style={{fontSize:11,fontWeight:600,color:C.text,lineHeight:1.5}}>{row.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{marginBottom:14}}>
+                      <div style={{fontSize:11,fontWeight:700,color:C.navy,marginBottom:8,textTransform:"uppercase",letterSpacing:.5}}>Key Facts</div>
+                      {sua.keyFacts.map((fact,j)=>(
+                        <div key={j} style={{display:"flex",gap:8,marginBottom:6,alignItems:"flex-start"}}>
+                          <span style={{color:sua.color,fontSize:14,flexShrink:0}}>▸</span>
+                          <span style={{fontSize:11,color:C.textMid,lineHeight:1.65}}>{fact}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <button onClick={()=>onAsk&&onAsk(`Explain ${sua.name} (${sua.code}) in detail — rules for entry, chart depiction, how to check if active, and the most common exam questions about this type of airspace.`)}
+                      style={{width:"100%",padding:"10px",background:sua.color,color:"#fff",borderRadius:10,fontSize:12,fontWeight:600,border:"none",cursor:"pointer",transition:"opacity .18s"}}
+                      onMouseEnter={e=>e.currentTarget.style.opacity=".88"} onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+                      💬 Ask AI about {sua.name} →
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ── CHART READING ── */}
+        {section==="chart"&&(
+          <div style={{maxWidth:640,margin:"0 auto"}}>
+
+            {/* Airspace Colors */}
+            <div style={{marginBottom:20,animation:"fadeUp .15s ease-out"}}>
+              <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:10,display:"flex",alignItems:"center",gap:8}}>
+                <div style={{width:3,height:16,background:C.blue,borderRadius:2}}/>Airspace Colors on Sectionals
+              </div>
+              <div style={{display:"grid",gap:8}}>
+                {CHART_READING.airspaceColors.map((item,i)=>(
+                  <div key={i} style={{background:C.white,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px 14px",display:"flex",gap:12,alignItems:"flex-start"}}>
+                    <div style={{background:C.blueLight,borderRadius:8,padding:"6px 10px",flexShrink:0,fontSize:10,fontWeight:700,color:C.blue,minWidth:110,textAlign:"center",lineHeight:1.5}}>
+                      {item.symbol}
+                    </div>
+                    <div style={{flex:1}}>
+                      <div style={{fontSize:12,fontWeight:700,color:C.navy,marginBottom:2}}>{item.meaning}</div>
+                      <div style={{fontSize:11,color:C.textMuted,lineHeight:1.6}}>{item.detail}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Airport Symbols */}
+            <div style={{marginBottom:20,animation:"fadeUp .2s ease-out"}}>
+              <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:10,display:"flex",alignItems:"center",gap:8}}>
+                <div style={{width:3,height:16,background:C.green,borderRadius:2}}/>Airport Symbols
+              </div>
+              <div style={{display:"grid",gap:8}}>
+                {CHART_READING.airportSymbols.map((item,i)=>(
+                  <div key={i} style={{background:C.white,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px 14px",display:"flex",gap:12,alignItems:"flex-start"}}>
+                    <div style={{background:C.greenLight,borderRadius:8,padding:"6px 10px",flexShrink:0,fontSize:10,fontWeight:700,color:C.green,minWidth:110,textAlign:"center",lineHeight:1.5}}>
+                      {item.symbol}
+                    </div>
+                    <div style={{flex:1}}>
+                      <div style={{fontSize:12,fontWeight:700,color:C.navy,marginBottom:2}}>{item.meaning}</div>
+                      <div style={{fontSize:11,color:C.textMuted,lineHeight:1.6}}>{item.detail}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* VFR Minimums */}
+            <div style={{marginBottom:20,animation:"fadeUp .25s ease-out"}}>
+              <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:10,display:"flex",alignItems:"center",gap:8}}>
+                <div style={{width:3,height:16,background:C.purple,borderRadius:2}}/>VFR Minimums Quick Reference
+              </div>
+              <div style={{background:C.white,border:`1px solid ${C.border}`,borderRadius:12,overflow:"hidden"}}>
+                <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 2fr",background:C.navy,padding:"10px 12px",gap:4}}>
+                  {["Airspace","Visibility","Cloud Clearance"].map(h=>(
+                    <div key={h} style={{fontSize:10,fontWeight:700,color:"rgba(255,255,255,.7)",textTransform:"uppercase",letterSpacing:.5}}>{h}</div>
+                  ))}
+                </div>
+                {CHART_READING.vfrMins.map((row,i)=>(
+                  <div key={i} style={{display:"grid",gridTemplateColumns:"2fr 1fr 2fr",padding:"10px 12px",gap:4,borderTop:`1px solid ${C.border}`,background:i%2===0?C.white:C.bg}}>
+                    <div style={{fontSize:11,fontWeight:600,color:C.navy,lineHeight:1.5}}>{row.cls}</div>
+                    <div style={{fontSize:11,fontWeight:700,color:C.green}}>{row.vis}</div>
+                    <div>
+                      <div style={{fontSize:11,color:C.text}}>{row.clouds}</div>
+                      <div style={{fontSize:10,color:C.textMuted,marginTop:2}}>{row.note}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Airport Identifiers */}
+            <div style={{marginBottom:20,animation:"fadeUp .3s ease-out"}}>
+              <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:10,display:"flex",alignItems:"center",gap:8}}>
+                <div style={{width:3,height:16,background:C.amber,borderRadius:2}}/>Airport Identifiers (FAA vs ICAO)
+              </div>
+              <div style={{display:"grid",gap:8}}>
+                {CHART_READING.airportIdentifiers.map((item,i)=>(
+                  <div key={i} style={{background:C.white,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px 14px",display:"flex",gap:12,alignItems:"flex-start"}}>
+                    <div style={{background:C.navy,color:C.white,borderRadius:8,padding:"6px 10px",flexShrink:0,fontSize:11,fontWeight:700,fontFamily:"'JetBrains Mono',monospace",minWidth:80,textAlign:"center",lineHeight:1.5}}>
+                      {item.example}
+                    </div>
+                    <div style={{flex:1}}>
+                      <div style={{fontSize:12,fontWeight:700,color:C.navy,marginBottom:2}}>{item.region}</div>
+                      <div style={{fontSize:11,color:C.textMuted,lineHeight:1.6}}>{item.detail}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {/* Ask AI */}
+              <button onClick={()=>onAsk&&onAsk("Give me a complete walkthrough of how to read an FAA VFR sectional chart — airspace colors, airport symbols, special use areas, and the most common things student pilots miss when reading sectionals.")}
+                style={{width:"100%",marginTop:14,padding:"12px",background:C.navy,color:C.white,borderRadius:12,fontSize:12,fontWeight:700,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8,transition:"opacity .18s"}}
+                onMouseEnter={e=>e.currentTarget.style.opacity=".88"} onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+                💬 Ask AI: Full Sectional Chart Walkthrough →
+              </button>
+            </div>
+
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── VISUAL LEARNING TAB ─────────────────────────────────────────────────────
 // All diagrams rendered as interactive SVG — no external APIs needed.
 // Covers visual learners AND systems-failure exam topics.
@@ -3781,15 +4325,16 @@ const NAV_PRIMARY = [
 ];
 
 const NAV_MORE = [
-  {id:"library",   icon:"📚", label:"Library",      desc:"Reference & regulations"},
-  {id:"studyhub",  icon:"📖", label:"Study Hub",     desc:"Guides, plans & learning path"},
-  {id:"quiz",      icon:"🎯", label:"Quiz",           desc:"FAA written test prep"},
-  {id:"flashcards",icon:"🃏", label:"Flashcards",    desc:"AI-personalized study cards"},
-  {id:"oral",      icon:"🎓", label:"Oral Exam",     desc:"AI DPE simulator"},
-  {id:"scenario",  icon:"🎲", label:"Scenarios",     desc:"Real situations, AI grading"},
-  {id:"visual",    icon:"👁️", label:"Visual",        desc:"Interactive diagrams & systems"},
-  {id:"logbook",   icon:"📋", label:"Logbook",       desc:"Track your flight hours"},
-  {id:"profile",   icon:"👤", label:"Profile",       desc:"Your settings & progress"},
+  {id:"library",       icon:"📚", label:"Library",       desc:"Reference & regulations"},
+  {id:"studyhub",      icon:"📖", label:"Study Hub",      desc:"Guides, plans & learning path"},
+  {id:"quiz",          icon:"🎯", label:"Quiz",            desc:"FAA written test prep"},
+  {id:"flashcards",    icon:"🃏", label:"Flashcards",     desc:"AI-personalized study cards"},
+  {id:"oral",          icon:"🎓", label:"Oral Exam",      desc:"AI DPE simulator"},
+  {id:"scenario",      icon:"🎲", label:"Scenarios",      desc:"Real situations, AI grading"},
+  {id:"visual",        icon:"👁️", label:"Visual",         desc:"Interactive diagrams & systems"},
+  {id:"airspace_guide",icon:"🗺️", label:"Airspace Guide", desc:"Classes, special use & chart reading"},
+  {id:"logbook",       icon:"📋", label:"Logbook",        desc:"Track your flight hours"},
+  {id:"profile",       icon:"👤", label:"Profile",        desc:"Your settings & progress"},
 ];
 
 export default function PilotAI() {
@@ -4013,8 +4558,9 @@ export default function PilotAI() {
         {tab==="flashcards" &&<FlashcardsTab isPro={isPro} onShowPaywall={openPaywall} profile={profile}/>}
         {tab==="oral"       &&<OralExamTab isPro={isPro} onShowPaywall={openPaywall} profile={profile}/>}
         {tab==="studyhub"   &&<StudyHubTab isPro={isPro} onShowPaywall={openPaywall} profile={profile} learningProfile={learningProfile} onLearningUpdate={updateLearning}/>}
-        {tab==="visual"     &&<VisualTab isPro={isPro} onShowPaywall={openPaywall}/>}
-        {tab==="scenario"   &&<ScenarioTab isPro={isPro} onShowPaywall={openPaywall} profile={profile}/>}
+        {tab==="visual"         &&<VisualTab isPro={isPro} onShowPaywall={openPaywall}/>}
+        {tab==="airspace_guide" &&<AirspaceGuideTab onAsk={sendMessage}/>}
+        {tab==="scenario"       &&<ScenarioTab isPro={isPro} onShowPaywall={openPaywall} profile={profile}/>}
         {tab==="logbook"    &&<LogbookTab isPro={isPro} onShowPaywall={openPaywall}/>}
         {tab==="profile"    &&<ProfileTab isPro={isPro} onShowPaywall={()=>openPaywall()} profile={profile} setProfile={setProfile}/>}
       </div>

@@ -1,0 +1,94 @@
+{
+  "expo": {
+    "name": "PilotAI",
+    "slug": "pilotai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "scheme": "pilotai",
+    "backgroundColor": "#F7F8FA",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1A2B4A"
+    },
+    "fonts": [
+      {
+        "family": "Inter",
+        "asset": "./assets/fonts/Inter-Regular.ttf",
+        "weight": "400"
+      },
+      {
+        "family": "Inter",
+        "asset": "./assets/fonts/Inter-Medium.ttf",
+        "weight": "500"
+      },
+      {
+        "family": "Inter",
+        "asset": "./assets/fonts/Inter-SemiBold.ttf",
+        "weight": "600"
+      },
+      {
+        "family": "Inter",
+        "asset": "./assets/fonts/Inter-Bold.ttf",
+        "weight": "700"
+      },
+      {
+        "family": "Inter",
+        "asset": "./assets/fonts/Inter-ExtraBold.ttf",
+        "weight": "800"
+      }
+    ],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.pilotai.app",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "PilotAI does not use the microphone.",
+        "NSCameraUsageDescription": "PilotAI does not use the camera.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIRequiresFullScreen": false
+      },
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.pilotai.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1A2B4A"
+      },
+      "permissions": []
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#1A2B4A"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "your-eas-project-id-here"
+      }
+    },
+    "owner": "your-expo-username-here"
+  }
+}
